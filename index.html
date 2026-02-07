@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine Surprise - Premium Edition</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --pink: #ff4d6d; --bg: #fff0f3; --dark-pink: #c9184a; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 420px; text-align: center; border: 1px solid #ffccd5; }
+        .hidden { display: none; }
+        
+        /* Store UI */
+        .option { border: 2px solid #eee; padding: 15px; margin: 10px 0; border-radius: 15px; cursor: pointer; transition: 0.3s; }
+        .option:hover { border-color: var(--pink); background: #fff8f9; }
+        input, textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; }
+        button { background: var(--pink); color: white; border: none; padding: 15px; border-radius: 30px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 10px; }
+        
+        .qr-box { background: #f8f9fa; padding: 15px; border-radius: 15px; margin: 15px 0; border: 1px solid #ddd; }
+
+        /* Gift Box Bomb Animation */
+        .gift-container { display: flex; flex-direction: column; gap: 50px; align-items: center; margin-top: 60px; }
+        .box-wrapper { position: relative; width: 130px; height: 100px; cursor: pointer; perspective: 1000px; }
+        .box-body { width: 100%; height: 100%; background: var(--pink); border: 3px solid var(--dark-pink); border-radius: 5px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; position: relative; z-index: 1; }
+        .box-body::after { content: ''; position: absolute; width: 20px; height: 100%; background: var(--dark-pink); left: 50%; transform: translateX(-50%); }
+        .box-lid { width: 110%; height: 35%; background: #ff758f; border: 3px solid var(--dark-pink); position: absolute; top: -15%; left: -5%; z-index: 2; transition: 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55); transform-origin: bottom; border-radius: 5px; }
+        
+        .box-wrapper.open .box-lid { transform: translateY(-100px) rotateX(-90deg) scale(0.5); opacity: 0; }
+        .box-content { position: absolute; top: 0; left: 0; width: 100%; opacity: 0; transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 5; pointer-events: none; transform: scale(0.5); }
+        .box-wrapper.open .box-content { opacity: 1; transform: translateY(-110px) scale(1.1); pointer-events: auto; }
+        
+        .gift-img { width: 140px; border-radius: 12px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); border: 4px solid white; }
+        .pop-card { background: white; padding: 15px; border-radius: 12px; font-size: 13px; border: 2px solid var(--pink); min-width: 150px; }
+        #no-btn { width: 80px; background: #666; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="view"><h1>Loading...</h1></div>
+</div>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const view = document.getElementById('view');
+    const myUPI = "7629998818@fam";
+
+    window.onload = () => {
+        if (params.has('t')) {
+            const exp = parseInt(params.get('x'));
+            if (Date.now() > exp) view.innerHTML = "<h1>🥀 Link Expired</h1>";
+            else renderRecipient(params.get('t'));
+        } else {
+            renderStore();
+        }
+    };
+
+    function renderStore() {
+        view.innerHTML = `
+            <h1 style="color:var(--pink)">Valentine Store</h1>
+            <div id="s1">
+                <div class="option" onclick="setTier('20')"><h3>₹20 Card</h3><p>Simple Message</p></div>
+                <div class="option" onclick="setTier('40')"><h3>₹40 Premium</h3><p>Confetti Bomb Boxes</p></div>
+            </div>
+            <div id="s2" class="hidden">
+                <textarea id="msg" placeholder="Main Message"></textarea>
+                <div id="premium-fields" class="hidden">
+                    <input type="text" id="img" placeholder="Gift 1: Image Link">
+                    <input type="text" id="song" placeholder="Gift 2: Spotify Link">
+                    <textarea id="extra" placeholder="Gift 3: Secret Note"></textarea>
+                </div>
+                <button onclick="showPayment()">Proceed to Payment</button>
+            </div>
+            <div id="s3" class="hidden">
+                <h3>Pay ₹<span id="amt-display"></span></h3>
+                <div class="qr-box">
+                    <img id="qr-code" style="width:180px">
+                    <p style="font-size:12px; color:#666; margin-top:10px;">UPI: ${myUPI}</p>
+                </div>
+                <button onclick="makeLink()">I Have Paid (Get Link)</button>
+            </div>
+            <div id="s4" class="hidden">
+                <h2 style="color:green">Payment Success! ✅</h2>
+                <div id="link-box" style="word-break:break-all; padding:15px; background:#f0f0f0; margin:10px 0; font-size:11px; border-radius:10px;"></div>
+                <button onclick="copy()">Copy Gift Link</button>
+            </div>
+        `;
+    }
+
+    function setTier(t) {
+        window.selectedTier = t;
+        document.getElementById('s1').classList.add('hidden');
+        document.getElementById('s2').classList.remove('hidden');
+        if(t === '40') document.getElementById('premium-fields').classList.remove('hidden');
+    }
+
+    function showPayment() {
+        document.getElementById('s2').classList.add('hidden');
+        document.getElementById('s3').classList.remove('hidden');
+        document.getElementById('amt-display').innerText = window.selectedTier;
+        const upiUrl = `upi://pay?pa=${myUPI}&am=${window.selectedTier}&cu=INR&tn=ValentineSurprise`;
+        document.getElementById('qr-code').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
+    }
+
+    function makeLink() {
+        const m = btoa(encodeURIComponent(document.getElementById('msg').value || 'Be my valentine?'));
+        const i = btoa(encodeURIComponent(document.getElementById('img').value || ''));
+        const s = btoa(encodeURIComponent(document.getElementById('song').value || ''));
+        const e = btoa(encodeURIComponent(document.getElementById('extra').value || ''));
+        const x = Date.now() + 86400000;
+        let base = window.location.href.split('?')[0].replace("http:", "https:");
+        const link = `${base}?t=${window.selectedTier}&m=${m}&i=${i}&s=${s}&e=${e}&x=${x}`;
+        document.getElementById('s3').classList.add('hidden');
+        document.getElementById('s4').classList.remove('hidden');
+        document.getElementById('link-box').innerText = link;
+    }
+
+    function renderRecipient(t) {
+        const msg = decodeURIComponent(atob(params.get('m')));
+        if(t === '20') {
+            view.innerHTML = `<h1>For You ❤️</h1><hr><p style="font-size:1.2rem">${msg}</p>`;
+        } else {
+            view.innerHTML = `
+                <div id="prop">
+                    <h1>Will you be my Valentine? ❤️</h1>
+                    <div style="display:flex; justify-content:center; gap:10px">
+                        <button style="width:100px" onclick="revealBoxes()">YES</button>
+                        <button id="no-btn" onmouseover="moveNo(this)">NO</button>
+                    </div>
+                </div>`;
+        }
+    }
+
+    function moveNo(b) {
+        b.style.position = 'fixed';
+        b.style.top = Math.random() * 80 + 10 + '%';
+        b.style.left = Math.random() * 80 + 10 + '%';
+    }
+
+    function boxPop(el) {
+        if (el.classList.contains('open')) return;
+        el.classList.add('open');
+        const rect = el.getBoundingClientRect();
+        confetti({
+            particleCount: 100, spread: 70,
+            origin: { x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 2) / window.innerHeight }
+        });
+    }
+
+    function revealBoxes() {
+        const img = decodeURIComponent(atob(params.get('i')));
+        const song = decodeURIComponent(atob(params.get('s')));
+        const extra = decodeURIComponent(atob(params.get('e')));
+        view.innerHTML = `
+            <h2 style="color:var(--pink)">Tap to explode! 💥</h2>
+            <div class="gift-container">
+                <div class="box-wrapper" onclick="boxPop(this)">
+                    <div class="box-lid"></div><div class="box-body">PHOTO</div>
+                    <div class="box-content"><img src="${img}" class="gift-img" onerror="this.src='https://via.placeholder.com/150?text=Memory'"></div>
+                </div>
+                <div class="box-wrapper" onclick="boxPop(this)">
+                    <div class="box-lid"></div><div class="box-body">MUSIC</div>
+                    <div class="box-content"><a href="${song}" target="_blank" style="display:block; background:#1DB954; padding:12px; border-radius:30px; text-decoration:none; color:white; font-weight:bold; border:2px solid white;">🎵 PLAY SONG</a></div>
+                </div>
+                <div class="box-wrapper" onclick="boxPop(this)">
+                    <div class="box-lid"></div><div class="box-body">NOTE</div>
+                    <div class="box-content"><div class="pop-card">${extra}</div></div>
+                </div>
+            </div>
+        `;
+    }
+
+    function copy() {
+        navigator.clipboard.writeText(document.getElementById('link-box').innerText);
+        alert("Link Copied!");
+    }
+</script>
+</body>
+</html>
+
